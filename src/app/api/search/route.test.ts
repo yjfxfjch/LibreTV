@@ -59,9 +59,36 @@ beforeAll(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
 });
 
 describe('POST /api/search', () => {
+  it.each([false, true])('Vercel 限制并发源和页数，但不丢弃排队源（stream=%s）', async (stream) => {
+    vi.stubEnv('VERCEL', '1');
+    vi.stubEnv('SEARCH_MAX_PAGES', '50');
+    const sources = Array.from({ length: 11 }, (_, i) => ({
+      key: String(i), name: '源' + i, url: 'https://93.184.216.34/' + stream + '/' + i,
+    }));
+    let pending = 0;
+    let peak = 0;
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const page = new URL(String(input)).searchParams.get('pg');
+      if (page === '1') {
+        peak = Math.max(peak, ++pending);
+        await new Promise((resolve) => setTimeout(resolve, 5));
+        pending--;
+      }
+      return new Response(cmsList([{ vod_id: page, vod_name: '测试剧' }], 20));
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const res = await POST(makeRequest({ wd: '测试剧', sources }, stream));
+    const events = (await res.text()).trim().split('\n').map((line) => JSON.parse(line));
+    expect(peak).toBe(8);
+    expect(fetchMock).toHaveBeenCalledTimes(33);
+    expect(events).toHaveLength(stream ? 12 : 1);
+    expect(events.at(-1).list).toHaveLength(33);
+  });
+
   it('聚合多源结果：同源去重、成人内容过滤、失败源进 failures', async () => {
     mockUpstream();
     const res = await POST(makeRequest({ wd: '测试剧', sources: SOURCES, filterAdult: true }));

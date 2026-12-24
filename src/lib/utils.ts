@@ -1,3 +1,5 @@
+import { isVercelMode } from '@/lib/deployment';
+
 export function cn(...classes: (string | false | null | undefined)[]): string {
   return classes.filter(Boolean).join(' ');
 }
@@ -41,6 +43,7 @@ export function buildImageUrl(
   customTemplate: string
 ): string | undefined {
   if (!url) return undefined;
+  if (isVercelMode()) return url;
   if (mode === 'proxy') return `/api/proxy?url=${encodeURIComponent(url)}`;
   if (mode === 'custom' && customTemplate) {
     return customTemplate.includes('{url}')
@@ -66,6 +69,7 @@ export function buildImageCandidates(
 ): string[] {
   const built = buildImageUrl(url, mode, customTemplate);
   if (!built || !url) return [];
+  if (isVercelMode()) return [built];
   const mirrors = url.includes('doubanio.com')
     ? [
         url.replace(/img\d+\.doubanio\.com/g, 'img.doubanio.cmliussss.net'),

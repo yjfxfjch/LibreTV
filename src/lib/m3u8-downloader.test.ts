@@ -13,6 +13,7 @@ async function encryptForIv(plaintext: BufferSource, iv: Uint8Array): Promise<Ar
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
 });
 
 describe('decryptSegment', () => {
@@ -270,6 +271,21 @@ describe('runDownloadJob · 源站缺片与存储错误', () => {
 
     expect(written).toHaveLength(3);
     expect(progress.at(-1)?.status).toBe('done');
+  });
+
+  it('Vercel 忽略下载任务中残留的中转开关，清单和分片均直连', async () => {
+    vi.stubEnv('VERCEL', '1');
+    stubCaches();
+    const calls: string[] = [];
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL) => {
+      const url = String(input);
+      calls.push(url);
+      return new Response(url.endsWith('index.m3u8') ? PLAYLIST : new Uint8Array([0x47]));
+    });
+    await runDownloadJob(jobOptions({ proxy: true }));
+    expect(calls[0]).toBe('https://cdn.example.com/index.m3u8');
+    expect(calls.length).toBeGreaterThan(1);
+    expect(calls.every((url) => url.startsWith('https://cdn.example.com/'))).toBe(true);
   });
 
   it('proxy 开启：m3u8 经 /api/proxy 拉取（直连被 CORS / 混合内容拦下时的兜底）', async () => {

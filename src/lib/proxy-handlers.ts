@@ -1,3 +1,4 @@
+import { isVercelMode } from '@/lib/deployment';
 import { NextResponse } from 'next/server';
 import { guardRequest, jsonError } from '@/lib/api-guard';
 import { checkLiveUrlAllowed, isValidProxyUrl } from '@/lib/ssrf';
@@ -87,6 +88,7 @@ export function decodePathTarget(encodedUrl: string): string {
  * - m3u8 文本重写为代理地址，分片/key/map 全部经本站转发，规避上游 CORS。
  */
 export async function handleProxyRequest(req: Request, targetUrl: string): Promise<Response> {
+  if (isVercelMode()) return jsonError('当前部署仅支持直连', 403);
   const guarded = guardRequest(req);
   if (guarded && !looksLikeImageUrl(targetUrl)) return guarded;
 
@@ -191,6 +193,7 @@ export async function handleProxyRequest(req: Request, targetUrl: string): Promi
  * - 部署者可设 LIVE_ALLOW_PRIVATE=1 显式放行内网自建源（默认拒绝）。
  */
 export async function handleLiveStreamRequest(req: Request, targetUrl: string): Promise<Response> {
+  if (isVercelMode()) return jsonError('当前部署仅支持直连', 403);
   const guarded = guardRequest(req);
   if (guarded) return guarded;
 

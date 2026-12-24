@@ -1,3 +1,4 @@
+import { isVercelMode } from '@/lib/deployment';
 import { isProxiedUri, PROXY_BASE } from './m3u8';
 import { parseM3u8Playlist, type ParsedPlaylist } from './m3u8-parse';
 import { StreamingTransmuxer } from './mp4-transmuxer';
@@ -268,7 +269,7 @@ export async function runDownloadJob(opts: DownloadJobOptions): Promise<void> {
   // 代理模式：m3u8 经 /api/proxy 拉取，代理会把内容里的分片/key 一并重写为代理
   // 地址，因此后续分片请求自动同源——这是直连被 CORS / 混合内容拦下时的兜底
   // （与播放器一致：player-shell 遇致命直连错误也会改走代理）。
-  const playlistUrl = opts.proxy && !isProxiedUri(url) ? `${PROXY_BASE}${encodeURIComponent(url)}` : url;
+  const playlistUrl = !isVercelMode() && opts.proxy && !isProxiedUri(url) ? `${PROXY_BASE}${encodeURIComponent(url)}` : url;
   let parsed: ParsedPlaylist;
   let lastErr: unknown;
   for (let attempt = 0; attempt < 2; attempt++) {

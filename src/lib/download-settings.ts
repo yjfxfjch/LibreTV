@@ -1,3 +1,5 @@
+import { isVercelMode } from '@/lib/deployment';
+
 /**
  * 下载相关设置的本地存储。
  *
@@ -20,7 +22,7 @@ export const DEFAULT_DOWNLOAD_SETTINGS: DownloadSettings = { proxy: false };
 
 export function normalizeDownloadSettings(input: unknown): DownloadSettings {
   const raw = (input ?? {}) as Partial<DownloadSettings>;
-  return { proxy: raw.proxy === true };
+  return { proxy: !isVercelMode() && raw.proxy === true };
 }
 
 export function loadDownloadSettings(): DownloadSettings {

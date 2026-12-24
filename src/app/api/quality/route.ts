@@ -1,3 +1,4 @@
+import { runWithConcurrency } from '@/lib/concurrency';
 import { NextResponse } from 'next/server';
 import { guardRequest } from '@/lib/api-guard';
 import { getCache, setCache } from '@/lib/fetch-utils';
@@ -43,23 +44,6 @@ function isProbeItem(v: unknown): v is QualityProbeItem {
 
 function cacheKey(item: QualityProbeItem): string {
   return `quality:${item.source.url.replace(/\/+$/, '')}|${item.source.detail ?? ''}|${item.id}`;
-}
-
-/** 定长并发池：逐个取任务，worker 内部自行兜住异常 */
-async function runWithConcurrency(
-  items: QualityProbeItem[],
-  limit: number,
-  worker: (item: QualityProbeItem) => Promise<void>
-): Promise<void> {
-  let cursor = 0;
-  const lanes = Array.from({ length: Math.min(limit, items.length) }, async () => {
-    for (;;) {
-      const index = cursor++;
-      if (index >= items.length) return;
-      await worker(items[index]);
-    }
-  });
-  await Promise.all(lanes);
 }
 
 /**

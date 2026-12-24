@@ -127,6 +127,8 @@ export interface BangumiCalendarResponse {
 export interface AuthStatusResponse {
   /** 服务器是否配置了 PASSWORD */
   passwordRequired: boolean;
+  /** 是否允许本站转发媒体请求 */
+  mediaProxyEnabled: boolean;
   /** 当前会话是否已验证 */
   verified: boolean;
   version: string;

@@ -1,5 +1,6 @@
 'use client';
 
+import { isVercelMode } from '@/lib/deployment';
 import { useEffect, useRef, useState } from 'react';
 import { PlayerPoster } from './player-poster';
 import { Artplayer, createPlayer } from '@/lib/create-player';
@@ -470,6 +471,7 @@ export function PlayerShell({
           // 前两次重试保留直连；达到退避阈值或清单级错误时升级为代理形式
           // （同源 cookie 鉴权，规避 CORS/防盗链/分片被拒）
           if (
+            !isVercelMode() &&
             allowProxyFallback &&
             !mediaUrl.startsWith('/api/proxy') &&
             (decision.attempt >= 2 || data.details === 'manifestLoadError')

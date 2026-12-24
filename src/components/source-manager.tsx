@@ -1,5 +1,6 @@
 'use client';
 
+import { isVercelMode } from '@/lib/deployment';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Drawer } from './drawer';
 import { ConfirmDialog } from './confirm-dialog';
@@ -594,7 +595,7 @@ function PlaybackPanel() {
         />
         <ToggleRow
           label="音量增强"
-          description="音量拉到 100% 仍偏小时用：经 Web Audio 增益链把输出再放大约 1.8 倍并软限幅防破音。增益与音量滑块相乘，会让所有档位的响度整体抬高，故默认关闭。跨域直连且未开启 CORS 的直播流受浏览器限制不生效（走代理或 hls.js 的源正常）"
+          description="音量拉到 100% 仍偏小时用：经 Web Audio 增益链把输出再放大约 1.8 倍并软限幅防破音。增益与音量滑块相乘，会让所有档位的响度整体抬高，故默认关闭。跨域直连且未开启 CORS 的直播流受浏览器限制不生效"
           checked={store.volumeBoost}
           onChange={(v) => store.updateSettings({ volumeBoost: v })}
         />
@@ -692,6 +693,14 @@ function VideoCachePanel() {
 
 function ImagePanel() {
   const store = useAppStore();
+  if (isVercelMode()) {
+    return (
+      <section>
+        <SectionTitle title="封面图加载" />
+        <p className="text-sm text-muted">当前站点仅支持浏览器直连。封面加载失败时，请尝试其他数据源。</p>
+      </section>
+    );
+  }
   const mode = store.imageProxyMode;
   const description: Record<'direct' | 'proxy' | 'custom', string> = {
     direct: '优先直连原站，加载失败时尝试备用地址或内置代理。最省服务器流量',

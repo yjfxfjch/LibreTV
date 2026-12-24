@@ -95,7 +95,8 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
   }
   throwForAuthStatus(res);
   if (!res.ok) {
-    let msg = `请求失败 (${res.status})`;
+    // 平台防火墙可能返回非 JSON 的 429。
+    let msg = res.status === 429 ? '请求过于频繁，请稍后重试' : `请求失败 (${res.status})`;
     try {
       const data = (await res.json()) as { error?: string };
       if (data?.error) msg = data.error;

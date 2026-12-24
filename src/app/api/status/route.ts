@@ -1,3 +1,4 @@
+import { isVercelMode } from '@/lib/deployment';
 import { NextResponse } from 'next/server';
 import { isPasswordConfigured, sessionFromCookieHeader } from '@/lib/auth';
 import { getEnvSources } from '@/lib/env-sources';
@@ -14,6 +15,7 @@ export async function GET(req: Request) {
   const verified = passwordRequired && sessionFromCookieHeader(req.headers.get('cookie'));
   return NextResponse.json({
     passwordRequired,
+    mediaProxyEnabled: !isVercelMode(),
     verified,
     // 构建时由 next.config.ts 从 package.json 注入
     version: process.env.APP_VERSION || 'dev',
@@ -26,6 +28,6 @@ export async function GET(req: Request) {
     // 部署者通过 DEFAULT_RECOMMEND_SOURCE 指定的首页推荐数据源默认值（未配置时为 null）
     defaultRecommendSource: getEnvRecommendSource() ?? null,
     // 部署者通过 DEFAULT_IMAGE_MODE 指定的封面图加载方式默认值（未配置时为 null）
-    defaultImageMode: getEnvImageMode() ?? null,
+    defaultImageMode: isVercelMode() ? 'direct' : getEnvImageMode() ?? null,
   });
 }

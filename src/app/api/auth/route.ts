@@ -1,3 +1,4 @@
+import { isVercelMode } from '@/lib/deployment';
 import { NextResponse } from 'next/server';
 import { SESSION_COOKIE, checkRateLimit, sessionFromCookieHeader, signSession, checkPassword, clearRateLimit, isPasswordConfigured } from '@/lib/auth';
 
@@ -11,7 +12,9 @@ export async function POST(req: Request) {
     );
   }
 
-  const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || req.headers.get('x-real-ip') || 'unknown';
+  // 使用平台提供的客户端地址。跨实例限流由项目防火墙执行，本地计数作为补充。
+  const forwarded = (isVercelMode() && req.headers.get('x-vercel-forwarded-for')) || req.headers.get('x-forwarded-for');
+  const ip = forwarded?.split(',')[0]?.trim() || req.headers.get('x-real-ip') || 'unknown';
   if (!checkRateLimit(ip)) {
     return NextResponse.json(
       { success: false, error: '尝试次数过多，请 10 分钟后再试' },

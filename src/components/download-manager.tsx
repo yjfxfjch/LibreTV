@@ -1,5 +1,6 @@
 'use client';
 
+import { isVercelMode } from '@/lib/deployment';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Drawer } from './drawer';
 import { Icon } from './icon';
@@ -368,16 +369,20 @@ export function DownloadManager({ isOpen, onClose }: { isOpen: boolean; onClose:
   return (
     <Drawer open={isOpen} onClose={onClose} title="下载管理" width="max-w-lg">
       <div className="space-y-3">
-        <div className="card p-3 flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <p className="text-sm text-content">经服务器中转下载</p>
-            <p className="text-xs text-faint">
-              直连被跨域 / 防盗链 / 混合内容拦下时开启：整集流量（含分片与密钥）经服务器转发，
-              带宽由部署者承担。仅对之后开始的任务生效。
-            </p>
+        {isVercelMode() ? (
+          <p className="text-sm text-muted">仅支持直连下载，请使用允许浏览器跨域访问的 HTTPS 视频源。</p>
+        ) : (
+          <div className="card p-3 flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-sm text-content">经服务器中转下载</p>
+              <p className="text-xs text-faint">
+                直连被跨域 / 防盗链 / 混合内容拦下时开启：整集流量（含分片与密钥）经服务器转发，
+                带宽由部署者承担。仅对之后开始的任务生效。
+              </p>
+            </div>
+            <Switch checked={proxy} onChange={onToggleProxy} label="经服务器中转下载" />
           </div>
-          <Switch checked={proxy} onChange={onToggleProxy} label="经服务器中转下载" />
-        </div>
+        )}
         <p className="text-xs text-faint">
           保存能力：{capability === 'fs-access' ? '磁盘直写（边下边存）' : '内存聚合（完成后浏览器下载）'}
           {capability === 'memory' && '，浏览器不回报是否已保存'}

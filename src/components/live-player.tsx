@@ -1,5 +1,6 @@
 'use client';
 
+import { isVercelMode } from '@/lib/deployment';
 import { useEffect, useRef, useState } from 'react';
 import { PlayerPoster } from './player-poster';
 import { Artplayer, createPlayer } from '@/lib/create-player';
@@ -137,7 +138,7 @@ export function LivePlayer({ url, title, onPrevChannel, onNextChannel, volumeBoo
         video.removeEventListener('error', onError);
         nativeCleanup = null;
         if (disposed || destroyed) return;
-        if (allowProxyFallback && !mediaUrl.startsWith(STREAM_PROXY_PREFIX)) {
+        if (!isVercelMode() && allowProxyFallback && !mediaUrl.startsWith(STREAM_PROXY_PREFIX)) {
           showHint('直连失败，改用代理重试...');
           setupNative(video, proxyUrl(url), false, failMessage);
           return;
@@ -201,6 +202,7 @@ export function LivePlayer({ url, title, onPrevChannel, onNextChannel, volumeBoo
         }
         if (!playbackStarted) {
           if (
+            !isVercelMode() &&
             stage === 'direct' &&
             !mediaUrl.startsWith(STREAM_PROXY_PREFIX) &&
             (data.details === 'manifestLoadError' || data.type === Hls.ErrorTypes.NETWORK_ERROR)
@@ -265,7 +267,7 @@ export function LivePlayer({ url, title, onPrevChannel, onNextChannel, volumeBoo
       player.load();
       player.on(Mpegts.Events.ERROR, (errType: string) => {
         if (disposed || destroyed) return;
-        if (!playbackStarted && allowProxyFallback && !mediaUrl.startsWith(STREAM_PROXY_PREFIX)) {
+        if (!playbackStarted && !isVercelMode() && allowProxyFallback && !mediaUrl.startsWith(STREAM_PROXY_PREFIX)) {
           showHint('直连失败，改用代理重试...');
           void setupFlv(video, proxyUrl(url), false);
           return;

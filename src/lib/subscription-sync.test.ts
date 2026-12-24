@@ -43,6 +43,7 @@ const status = (over: Partial<AuthStatusResponse> = {}): AuthStatusResponse => (
   defaultSubscriptions: [],
   defaultRecommendSource: null,
   defaultImageMode: null,
+  mediaProxyEnabled: true,
   ...over,
 });
 

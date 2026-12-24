@@ -1,3 +1,5 @@
+import { runWithConcurrency } from '@/lib/concurrency';
+import { isVercelMode } from '@/lib/deployment';
 import { NextResponse } from 'next/server';
 import { guardRequest } from '@/lib/api-guard';
 import { cmsRequestHeaders, filterAdultResults, filterRelevantResults, normalizeTitle, parseCmsJson, parseSearchList } from '@/lib/cms-parser';
@@ -22,16 +24,13 @@ function searchCacheKey(wd: string, sources: SourceConfig[], filterAdult: boolea
   return `search:${wd}\n${filterAdult ? 1 : 0}\n${urls}`;
 }
 
-/**
- * 每个源最多抓取的页数。
- * 第一页响应会带回 pagecount（源站真实总页数），实际抓取页数 = min(pagecount, 该值)。
- * 默认 5；页与页之间并行请求，单页失败只丢弃该页。
- */
-const SEARCH_MAX_PAGES = (() => {
-  const n = parseInt(process.env.SEARCH_MAX_PAGES || '5', 10);
-  if (!Number.isFinite(n)) return 5;
-  return Math.min(50, Math.max(1, n));
-})();
+/** Vercel 同时限制源数和每源分页，避免多源搜索瞬间放大为数百个上游请求。 */
+function searchPageLimit(): number {
+  const cloud = isVercelMode();
+  const n = parseInt(process.env.SEARCH_MAX_PAGES || '', 10);
+  if (!Number.isFinite(n)) return cloud ? 3 : 5;
+  return Math.min(cloud ? 3 : 50, Math.max(1, n));
+}
 
 /**
  * 单源总死线（毫秒）：该源所有分页请求必须在时限内完成，到点中断在途请求并标记超时。
@@ -52,7 +51,7 @@ function isTimeoutError(err: unknown): boolean {
 
 /**
  * 服务端聚合搜索：并行请求所有选中源，任一源失败不影响整体。
- * 每个源先取第一页并读取 pagecount，再并行抓取后续页（上限 SEARCH_MAX_PAGES），
+ * 每个源先取第一页并读取 pagecount，再并行抓取后续页（上限由 searchPageLimit 决定），
  * 整源受 SEARCH_SOURCE_TIMEOUT_MS 总死线约束。
  * 旧版在浏览器里打满 N 个请求（暴露用户 IP、无法缓存、超时失控），现全部上移。
  */
@@ -107,7 +106,7 @@ async function searchSource(source: SourceConfig, wd: string): Promise<SourceSea
     const list = parseSearchList(first, source);
     // 源站真实总页数与配置上限取较小者；pagecount 缺失或非法时视为 1 页
     const rawPageCount = parseInt(String((first as { pagecount?: unknown }).pagecount ?? '1'), 10);
-    const pageCount = Math.min(Number.isFinite(rawPageCount) ? Math.max(1, rawPageCount) : 1, SEARCH_MAX_PAGES);
+    const pageCount = Math.min(Number.isFinite(rawPageCount) ? Math.max(1, rawPageCount) : 1, searchPageLimit());
     if (pageCount > 1) {
       const extraPages = await Promise.all(
         Array.from({ length: pageCount - 1 }, (_, i) => i + 2).map(async (page) => {
@@ -222,10 +221,21 @@ export async function POST(req: Request) {
     return NextResponse.json(cached);
   }
 
+  // 两种响应共用并发池：逐源完成即推送，聚合时按原始顺序去重。
+  const searchAll = async (onSource?: (outcome: SourceSearchOutcome) => void) => {
+    const outcomes: SourceSearchOutcome[] = new Array(sources.length);
+    const concurrency = isVercelMode() ? 8 : sources.length;
+    await runWithConcurrency(sources, concurrency, async (source, i) => {
+      const outcome = await searchSource(source, wd);
+      outcomes[i] = outcome;
+      onSource?.(outcome);
+    });
+    return aggregateOutcomes(outcomes, wd, filterAdult);
+  };
+
   const isStream = new URL(req.url).searchParams.get('stream') === '1';
   if (!isStream) {
-    const outcomes = await Promise.all(sources.map((source) => searchSource(source, wd)));
-    const payload = aggregateOutcomes(outcomes, wd, filterAdult);
+    const payload = await searchAll();
     setCache(cacheKey, payload, SEARCH_CACHE_TTL);
     return NextResponse.json(payload);
   }
@@ -243,19 +253,11 @@ export async function POST(req: Request) {
         }
       };
 
-      // 逐源结算即推送；outcomes 按下标回填保证聚合顺序稳定
-      const outcomes: SourceSearchOutcome[] = new Array(sources.length);
-      await Promise.all(
-        sources.map(async (source, i) => {
-          const outcome = await searchSource(source, wd);
-          outcomes[i] = outcome;
-          // 中间结果与最终结果共用去重和过滤规则，避免无关/成人条目短暂出现在页面上。
-          const { list } = aggregateOutcomes([outcome], wd, filterAdult);
-          send({ type: 'source', ...outcome, list });
-        })
-      );
-
-      const payload = aggregateOutcomes(outcomes, wd, filterAdult);
+      const payload = await searchAll((outcome) => {
+        // 与最终结果共用去重和过滤规则，避免无关/成人条目短暂出现在页面上。
+        const { list } = aggregateOutcomes([outcome], wd, filterAdult);
+        send({ type: 'source', ...outcome, list });
+      });
       setCache(cacheKey, payload, SEARCH_CACHE_TTL);
       send({ type: 'done', list: payload.list, failures: payload.failures });
       closed = true;

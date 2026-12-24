@@ -423,9 +423,7 @@ function NoSourceGuide({ hasSources = false }: { hasSources?: boolean }) {
         {hasSources ? (
           <>点击右上角「设置」，勾选要参与搜索的点播源后重新搜索。</>
         ) : (
-          <>
-            JCHTV 不内置点播源。点击右上角「设置 → 源管理 → 点播源」，添加 API 并勾选后即可搜索。
-          </>
+          <>当前没有可用的点播源。请在「设置 → 源管理 → 点播源」中添加 API 并勾选。</>
         )}
       </p>
     </div>

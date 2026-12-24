@@ -3,6 +3,8 @@ export interface SourceConfig {
   /** 唯一标识，如 "custom_0"；内置源直接用短名 */
   key: string;
   name: string;
+  /** 预置源首次出现时是否自动勾选，缺省为是；不覆盖用户以后的选择。 */
+  defaultEnabled?: boolean;
   /** API 根地址，如 https://example.com/api.php/provide/vod */
   url: string;
   /** 可选：详情页根地址（部分源需要爬详情页提取 m3u8） */
@@ -132,7 +134,7 @@ export interface AuthStatusResponse {
   /** 当前会话是否已验证 */
   verified: boolean;
   version: string;
-  /** 部署者通过 DEFAULT_SOURCES 环境变量预置的采集站（未配置时为空数组） */
+  /** 点播预设：默认使用 JCHTV 内置源，可由 DEFAULT_SOURCES 替换 */
   defaultSources: SourceConfig[];
   /** 部署者通过 DEFAULT_LIVE_SOURCES 环境变量预置的直播源（未配置时为空数组） */
   defaultLiveSources: LiveSourceConfig[];

@@ -16,6 +16,7 @@ vi.mock('./client-api', async (importOriginal) => {
 });
 
 import { ApiError, api } from './client-api';
+import { getEnvSources } from './env-sources';
 import {
   applyEnvPresets,
   autoRefreshSubscriptions,
@@ -76,8 +77,48 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.unstubAllEnvs();
   vi.restoreAllMocks();
   vi.useRealTimers();
+});
+
+describe('JCHTV 点播预设', () => {
+  it('默认提供旧版普通源，只勾选首选源，登录补跑保留用户的勾选和取消', async () => {
+    vi.stubEnv('DEFAULT_SOURCES', undefined);
+    const defaultSources = getEnvSources();
+    expect(defaultSources).toHaveLength(20);
+    expect(new Set(defaultSources.map((s) => s.key)).size).toBe(20);
+    expect(new Set(defaultSources.map((s) => s.url)).size).toBe(20);
+    expect(defaultSources.every((s) => !s.isAdult && !s.url.includes('example.com'))).toBe(true);
+    await applyEnvPresets(status({ defaultSources }));
+    expect(useAppStore.getState().selectedKeys).toEqual(['zy360', 'mdzy', 'zuid', 'baidu']);
+    useAppStore.getState().toggleSourceSelected('zy360');
+    useAppStore.getState().toggleSourceSelected('ruyi');
+    await applyEnvPresets(status({ defaultSources: getEnvSources(), verified: true }));
+    expect(useAppStore.getState().selectedKeys).toEqual(['mdzy', 'zuid', 'baidu', 'ruyi']);
+  });
+
+  it('已有同地址自定义源时不重复启用，不修改用户的源', async () => {
+    vi.stubEnv('DEFAULT_SOURCES', '  ');
+    const existing = { key: 'custom_0', name: '我的源', url: 'https://360zy.com/api.php/provide/vod/' };
+    useAppStore.getState().addCustomApi(existing);
+    await applyEnvPresets(status({ defaultSources: getEnvSources() }));
+    expect(useAppStore.getState().customAPIs).toEqual([existing]);
+    expect(useAppStore.getState().selectedKeys).toEqual(['custom_0', 'mdzy', 'zuid', 'baidu']);
+  });
+
+  it('显式配置替换内置列表，空数组和非法配置均不会启用内置源', async () => {
+    vi.stubEnv('DEFAULT_SOURCES', JSON.stringify([{ name: '专用源', url: 'https://example.org/vod/' }]));
+    const defaultSources = getEnvSources();
+    expect(defaultSources).toMatchObject([{ key: 'env_0', name: '专用源', url: 'https://example.org/vod' }]);
+    await applyEnvPresets(status({ defaultSources }));
+    expect(useAppStore.getState().selectedKeys).toEqual(['env_0']);
+    vi.stubEnv('DEFAULT_SOURCES', '[]');
+    expect(getEnvSources()).toEqual([]);
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.stubEnv('DEFAULT_SOURCES', '[invalid]');
+    expect(getEnvSources()).toEqual([]);
+  });
 });
 
 describe('applyEnvPresets', () => {

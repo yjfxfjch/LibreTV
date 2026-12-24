@@ -210,7 +210,7 @@ export interface SourceHealthEntry {
 }
 
 interface AppState extends AppSettings {
-  /** 部署者通过 DEFAULT_SOURCES 环境变量预置的源（服务端下发，不持久化） */
+  /** 内置或部署者指定的点播源（服务端下发，不持久化） */
   envSources: SourceConfig[];
   /** 已向用户展示过并自动勾选过的预置源 key（持久化：用户取消勾选后不再反复勾上） */
   envKeysSeen: string[];
@@ -428,16 +428,18 @@ export const useAppStore = create<AppState>()(
       setEnvSources: (list) => {
         // 预置源首次出现时自动勾选（开箱即搜）；用户此后取消勾选不会被反复勾回
         const seen = new Set(get().envKeysSeen);
-        const freshKeys = list.map((s) => s.key).filter((k) => !seen.has(k));
-        // 成人内容过滤开启时，成人预置源不自动勾选
-        const toSelect = freshKeys.filter((k) => {
-          const src = list.find((s) => s.key === k);
-          return !src?.isAdult || !get().yellowFilter;
-        });
+        const fresh = list.filter((s) => !seen.has(s.key));
+        // 已手动添加或订阅过同一地址时，保留原有选择，不额外启用一份。
+        const { customAPIs, selectedKeys, yellowFilter } = get();
+        const existing = new Set(customAPIs.map((s) => s.url.replace(/\/+$/, '')));
+        const toSelect = fresh
+          .filter((s) => s.defaultEnabled !== false && !(s.isAdult && yellowFilter))
+          .filter((s) => !existing.has(s.url.replace(/\/+$/, '')))
+          .map((s) => s.key);
         set({
           envSources: list,
-          envKeysSeen: [...get().envKeysSeen, ...freshKeys],
-          selectedKeys: [...get().selectedKeys, ...toSelect],
+          envKeysSeen: [...seen, ...fresh.map((s) => s.key)],
+          selectedKeys: [...new Set([...selectedKeys, ...toSelect])],
         });
       },
 

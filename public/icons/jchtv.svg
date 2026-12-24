@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="512" height="512">
+  <title>JCHTV</title>
+  <defs>
+    <linearGradient id="j" x1="0" y1="0" x2=".7" y2="1">
+      <stop stop-color="#00edff"/><stop offset=".5" stop-color="#4fbafa"/><stop offset="1" stop-color="#ff3c78"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="27" fill="#0b101a"/>
+  <path fill="none" stroke="url(#j)" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" d="M55 26H99M87 27V76a28 28 0 0 1-54 10"/>
+  <path fill="#00dafe" d="M34 38Q34 32 40 35L66 50Q72 54 66 58L40 73Q34 76 34 70Z"/>
+</svg>

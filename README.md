@@ -8,13 +8,18 @@
 
 ### Vercel
 
-1. 导入本仓库或打开原有项目，生产分支选 `main`，根目录选仓库根目录，框架选 **Next.js**，Node.js 选 **22.x**。清除旧静态站的 Install、Build 和 Output Directory 覆盖项，使用框架默认值。无需 Docker、静态重写或自定义启动命令。
+1. 导入本仓库或打开原有项目，生产分支选 `main`，根目录选仓库根目录，框架选 **Next.js**，Node.js 选 **22.x**。清除旧静态站的 Install、Build 和 Output Directory 覆盖项。仓库根目录的 `vercel.json` 指定 Next.js、`npm ci` 和 `npm run build`，输出目录由框架自动识别。无需 Docker、静态重写或自定义启动命令。
 2. 在项目的 **Settings → Environment Variables** 设置独立强密码 `PASSWORD`，建议设置随机生成的 `PROXY_SECRET` 和 `COOKIE_SECURE=true`。对外服务时设置 `NEXT_PUBLIC_SOURCE_URL` 指向本次部署对应的完整源码。按需为 Preview 单独配置凭据，不要设置 `DOCKER_BUILD`。
 3. 默认通过系统变量 `VERCEL=1` 自动启用直连模式。如果项目关闭了系统环境变量自动注入，或在本地预构建上传，请在**构建前**显式设置 `JCHTV_VERCEL_MODE=1`。修改变量后重新部署，不要复用自托管模式的构建产物。
 4. **登录保护**：应用按 IP 在单个实例内限流，实例间不共享计数。在项目 **Firewall** 新建并发布限流规则：路径等于 `/api/auth` 且方法为 `POST`，按客户端 IP 计数，例如固定窗口每分钟 10 次，超限返回 429。该规则需在控制台设置，代码不会修改项目防火墙。
 5. 部署后打开 `/api/status`，确认 `passwordRequired: true`、`mediaProxyEnabled: false`。若不符，请先核对环境变量并重新部署。进入设置手动添加源或导入旧版备份。预置数据源地址会随状态接口下发，不要在其中放入私密令牌。
 
 点播、直播、下载和封面图仅由浏览器直连。旧配置中的中转选项不会生效，带目标地址的 `/api/proxy` 和 `/api/live/stream` 请求（含旧路径形式）返回 403。请使用允许浏览器跨域访问的 HTTPS 源；受防盗链、混合内容或跨域限制的源可能无法播放或下载。搜索、详情、订阅和节目单仍使用服务器 API。单次搜索同时查询最多 8 个源，其余排队，每源最多 3 页。
+
+**升级后首页返回 404**：如果 `/icons/jchtv.svg` 可访问，但 `/` 和 `/api/status` 均返回 `X-Vercel-Error: NOT_FOUND`，请检查是否只发布了 `public` 目录。
+
+1. 确认 Root Directory 是包含 `package.json` 和 `vercel.json` 的仓库根目录，不是 `public` 或 `src`。按上面的步骤清除旧覆盖项后，使用最新的 `main` 提交重新部署到 Production，不复用构建缓存。
+2. 检查构建日志中的 Next.js 路由表是否包含 `/` 和 `/api/status`。先测试生产部署的 `*.vercel.app` 地址；若只有自定义域名返回 404，检查该域名是否绑定到此项目的生产环境。
 
 ### 自托管准备
 

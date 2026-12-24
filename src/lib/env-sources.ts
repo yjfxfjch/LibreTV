@@ -1,28 +1,11 @@
 import type { SourceConfig } from './types';
 
 // 沿用旧版 JCHTV 的源标识，避免列表调整后错配用户勾选、观看记录和健康状态。
-// 仅默认启用通过探活的 HTTPS 源，其余可在「源管理」中手动勾选。
 const BUILTIN_SOURCES: SourceConfig[] = [
-  { key: 'dyttzy', name: '电影天堂资源', url: 'http://caiji.dyttzyapi.com/api.php/provide/vod', detail: 'http://caiji.dyttzyapi.com', defaultEnabled: false },
-  { key: 'ruyi', name: '如意资源', url: 'https://cj.rycjapi.com/api.php/provide/vod', defaultEnabled: false },
-  { key: 'bfzy', name: '暴风资源', url: 'https://bfzyapi.com/api.php/provide/vod', defaultEnabled: false },
-  { key: 'tyyszy', name: '天涯资源', url: 'https://tyyszy.com/api.php/provide/vod', defaultEnabled: false },
-  { key: 'ffzy', name: '非凡影视', url: 'http://ffzy5.tv/api.php/provide/vod', detail: 'http://ffzy5.tv', defaultEnabled: false },
-  { key: 'heimuer', name: '黑木耳', url: 'https://json.heimuer.xyz/api.php/provide/vod', detail: 'https://heimuer.tv', defaultEnabled: false },
-  { key: 'zy360', name: '360资源', url: 'https://360zy.com/api.php/provide/vod', defaultEnabled: true },
-  { key: 'iqiyi', name: 'iqiyi资源', url: 'https://www.iqiyizyapi.com/api.php/provide/vod', defaultEnabled: false },
-  { key: 'wolong', name: '卧龙资源', url: 'https://wolongzyw.com/api.php/provide/vod', defaultEnabled: false },
-  { key: 'hwba', name: '华为吧资源', url: 'https://cjhwba.com/api.php/provide/vod', defaultEnabled: false },
-  { key: 'jisu', name: '极速资源', url: 'https://jszyapi.com/api.php/provide/vod', detail: 'https://jszyapi.com', defaultEnabled: false },
-  { key: 'dbzy', name: '豆瓣资源', url: 'https://dbzy.tv/api.php/provide/vod', defaultEnabled: false },
-  { key: 'mozhua', name: '魔爪资源', url: 'https://mozhuazy.com/api.php/provide/vod', defaultEnabled: false },
-  { key: 'mdzy', name: '魔都资源', url: 'https://www.mdzyapi.com/api.php/provide/vod', defaultEnabled: true },
-  { key: 'zuid', name: '最大资源', url: 'https://api.zuidapi.com/api.php/provide/vod', defaultEnabled: true },
-  { key: 'yinghua', name: '樱花资源', url: 'https://m3u8.apiyhzy.com/api.php/provide/vod', defaultEnabled: false },
-  { key: 'baidu', name: '百度云资源', url: 'https://api.apibdzy.com/api.php/provide/vod', defaultEnabled: true },
-  { key: 'wujin', name: '无尽资源', url: 'https://api.wujinapi.me/api.php/provide/vod', defaultEnabled: false },
-  { key: 'wwzy', name: '旺旺短剧', url: 'https://wwzy.tv/api.php/provide/vod', defaultEnabled: false },
-  { key: 'ikun', name: 'iKun资源', url: 'https://ikunzyapi.com/api.php/provide/vod', defaultEnabled: false },
+  { key: 'zy360', name: '360资源', url: 'https://360zy.com/api.php/provide/vod' },
+  { key: 'mdzy', name: '魔都资源', url: 'https://www.mdzyapi.com/api.php/provide/vod' },
+  { key: 'zuid', name: '最大资源', url: 'https://api.zuidapi.com/api.php/provide/vod' },
+  { key: 'baidu', name: '百度云资源', url: 'https://api.apibdzy.com/api.php/provide/vod' },
 ];
 
 /**

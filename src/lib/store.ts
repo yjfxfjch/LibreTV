@@ -433,7 +433,7 @@ export const useAppStore = create<AppState>()(
         const { customAPIs, selectedKeys, yellowFilter } = get();
         const existing = new Set(customAPIs.map((s) => s.url.replace(/\/+$/, '')));
         const toSelect = fresh
-          .filter((s) => s.defaultEnabled !== false && !(s.isAdult && yellowFilter))
+          .filter((s) => !(s.isAdult && yellowFilter))
           .filter((s) => !existing.has(s.url.replace(/\/+$/, '')))
           .map((s) => s.key);
         set({

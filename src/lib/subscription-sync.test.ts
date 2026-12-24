@@ -83,19 +83,18 @@ afterEach(() => {
 });
 
 describe('JCHTV 点播预设', () => {
-  it('默认提供旧版普通源，只勾选首选源，登录补跑保留用户的勾选和取消', async () => {
+  it('仅预置 4 个点播源并默认勾选，登录补跑保留用户的选择', async () => {
     vi.stubEnv('DEFAULT_SOURCES', undefined);
     const defaultSources = getEnvSources();
-    expect(defaultSources).toHaveLength(20);
-    expect(new Set(defaultSources.map((s) => s.key)).size).toBe(20);
-    expect(new Set(defaultSources.map((s) => s.url)).size).toBe(20);
-    expect(defaultSources.every((s) => !s.isAdult && !s.url.includes('example.com'))).toBe(true);
+    const keys = ['zy360', 'mdzy', 'zuid', 'baidu'];
+    expect(defaultSources.map((s) => s.key)).toEqual(keys);
+    expect(new Set(defaultSources.map((s) => s.url)).size).toBe(keys.length);
+    expect(defaultSources.every((s) => !s.isAdult && s.url.startsWith('https://'))).toBe(true);
     await applyEnvPresets(status({ defaultSources }));
-    expect(useAppStore.getState().selectedKeys).toEqual(['zy360', 'mdzy', 'zuid', 'baidu']);
+    expect(useAppStore.getState().selectedKeys).toEqual(keys);
     useAppStore.getState().toggleSourceSelected('zy360');
-    useAppStore.getState().toggleSourceSelected('ruyi');
     await applyEnvPresets(status({ defaultSources: getEnvSources(), verified: true }));
-    expect(useAppStore.getState().selectedKeys).toEqual(['mdzy', 'zuid', 'baidu', 'ruyi']);
+    expect(useAppStore.getState().selectedKeys).toEqual(['mdzy', 'zuid', 'baidu']);
   });
 
   it('已有同地址自定义源时不重复启用，不修改用户的源', async () => {
